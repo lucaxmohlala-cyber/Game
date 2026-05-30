@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Epic Candy Swipe Mania</title>
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at center, #2c1654 0%, #110724 100%);
+            --panel-bg: rgba(255, 255, 255, 0.08);
+            --panel-border: rgba(255, 255, 255, 0.15);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: white;
+            font-family: 'Montserrat', 'Segoe UI', Tahoma, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- MAIN MENU MENU OVERLAY --- */
+        #menu-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(17, 7, 36, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        #menu-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .game-title {
+            font-size: 4rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, #ff9f43, #ff4757, #9b59b6, #54a0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(155, 89, 182, 0.5);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        .game-subtitle {
+            font-size: 1.2rem;
+            color: #b2bec3;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #2ed573 0%, #10ac84 100%);
+            padding: 18px 60px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(46, 213, 115, 0.4), inset 0 -4px 0 rgba(0,0,0,0.2);
+            transition: transform 0.1s ease, box-shadow 0.2s;
+        }
+
+        .btn-play:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 30px rgba(46, 213, 115, 0.6), inset 0 -4px 0 rgba(0,0,0,0.2);
+        }
+
+        /* --- IN GAME HEADERS & UI --- */
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        #ui-header {
+            display: flex;
+            justify-content: space-between;
+            width: 480px;
+            background: var(--panel-bg);
+            border: 2px solid var(--panel-border);
+            padding: 15px 25px;
+            border-radius: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            box-sizing: border-box;
+        }
+
+        .ui-box {
+            text-align: center;
+        }
+
+        .ui-label {
+            font-size: 0.8rem;
+            color: #a4b0be;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .ui-val {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-shadow: 0 0 10px rgba(255,255,255,0.2);
+        }
+
+        #score { color: #feca57; }
+        #moves { color: #ff6b6b; }
+
+        /* --- THE BOARD CONTAINER --- */
+        #board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 14px;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6), inset 0 0 20px rgba(0,0,0,0.4);
+            border: 3px solid var(--panel-border);
+            position: relative;
+        }
+
+        /* --- HIGH PERFORMANCE VISUALS (CANDIES) --- */
+        .candy {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            cursor: grab;
+            position: relative;
+            box-sizing: border-box;
+            box-shadow: inset 0 -6px 8px rgba(0,0,0,0.35), inset 0 6px 8px rgba(255,255,255,0.45);
+            animation: spawnDrop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .candy:active { cursor: grabbing; }
+
+        /* Candy Variants: 3D Glossy Shapes via CSS */
+        .color-heart { 
+            background: radial-gradient(circle at 35% 35%, #ff4757, #ff2a3b); 
+            clip-path: polygon(50% 15%, 75% 0, 100% 25%, 100% 55%, 50% 100%, 0 55%, 0 25%, 25% 0);
+        }
+        .color-drop { 
+            background: radial-gradient(circle at 35% 35%, #54a0ff, #1e90ff); 
+            border-radius: 50% 50% 50% 50% / 12% 12% 88% 88%;
+        }
+        .color-star { 
+            background: radial-gradient(circle at 35% 35%, #feca57, #ff9f43); 
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        }
+        .color-diamond { 
+            background: radial-gradient(circle at 35% 35%, #1dd1a1, #10ac84); 
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+        .color-grape { 
+            background: radial-gradient(circle at 35% 35%, #a55eea, #8854d0); 
+            border-radius: 50%;
+        }
+        
+        /* Line Blaster (Match-4) Special FX */
+        .bonus-row {
+            border: 3px dashed #fff;
+            box-shadow: 0 0 20px #fff;
+            animation: rowPulse 0.6s infinite alternate ease-in-out !important;
+        }
+
+        /* Color Bomb (Match-5) Special FX */
+        .color-bomb {
+            background: conic-gradient(#ff4757, #54a0ff, #1dd1a1, #feca57, #a55eea, #ff4757) !important;
+            border: 3px solid #fff;
+            box-shadow: 0 0 25px #fff, inset 0 0 15px #000;
+            border-radius: 50% !important;
+            clip-path: none !important;
+            animation: bombSpin 3s linear infinite !important;
+        }
+
+        /* Destruction State */
+        .matched {
+            animation: matchVaporize 0.22s ease-out forwards !important;
+        }
+
+        /* --- FLOATING COMBO TEXT CONTAINER --- */
+        .floating-text {
+            position: absolute;
+            font-weight: 900;
+            color: #fff;
+            pointer-events: none;
+            z-index: 10;
+            text-transform: uppercase;
+            font-size: 1.4rem;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.5), 0 0 15px linear-gradient(to right, #ff4757, #ff9f43);
+            animation: textFloatUp 0.7s ease-out forwards;
+        }
+
+        .combo-alert {
+            font-size: 2.2rem !important;
+            color: #fff;
+            background: linear-gradient(to right, #ff7675, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: alertPopUp 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* --- ANIMATION KEYFRAMES --- */
+        @keyframes spawnDrop {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes matchVaporize {
+            0% { transform: scale(1); filter: brightness(2); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        @keyframes rowPulse {
+            0% { transform: scale(1); filter: brightness(1); }
+            100% { transform: scale(1.06); filter: brightness(1.3); }
+        }
+        @keyframes bombSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes textFloatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
+        }
+        @keyframes alertPopUp {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(-10deg); }
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1.3) rotate(5deg); }
+            100% { opacity: 0; transform: translate(-50%, -100%) scale(1) rotate(0deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen">
+        <h1 class="game-title">Epic Swipe</h1>
+        <p class="game-subtitle">MATCH 3 • ROW BLASTERS • COLOR BOMBS</p>
+        <button class="btn-play" onclick="startGame()">SWIPE TO PLAY</button>
+    </div>
+
+    <div id="game-container">
+        <div id="ui-header">
+            <div class="ui-box">
+                <div class="ui-label">Target: 1,500</div>
+                <div id="score" class="ui-val">0</div>
+            </div>
+            <div class="ui-box">
+                <div class="ui-label">Moves Left</div>
+                <div id="moves" class="ui-val">25</div>
+            </div>
+        </div>
+        <div id="board"></div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
+
